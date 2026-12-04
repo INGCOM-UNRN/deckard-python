@@ -16,7 +16,7 @@
 | Verificación | `verify` y `lint` llaman a `deckard-python … --json`. | Corre los casos y revisa el estilo. | «Probar casos» con los casos públicos. |
 | Sitio | `.hijitus.md`, la ficha con los casos públicos y los botones «Abrir en hijitus» y «Ver en el repositorio». Los `.ripkg` se omiten. | — | Abre la consigna y el código inicial. |
 | Diagramas | `exercise diagramas-dibu`: los SVG versionados de `flowchart` y `trace_table`. | — | Los muestra como imágenes. |
-| Corrección | `exercise rubric --eval-results`: la planilla para Moodle. | `corregir`: casos ocultos, estilo y devolución. | Arma el zip de la guía para la tarea del campus. Con la parte remota, también las entregas y las devoluciones. |
+| Corrección | — (la hace **dredd**: ingesta de Moodle, `AdaptadorPython`, `ripley-py`, `moodle paquete`) | El ejecutor de casos que usa dredd (§4.1), para que la corrección compare igual que el banco y que hijitus. | Arma el zip de la guía para la tarea del campus. |
 
 Es el mismo criterio que con Java: deckard no ejecuta código por su cuenta (AGENTS.md de deckard).
 
@@ -31,7 +31,7 @@ banco/condicionales/par-o-impar/
 ├── diagramas/          # dibu-<hash>.svg versionados
 └── tests/
     ├── 01.in  01.out   # casos de E/S públicos
-    ├── ocultos/        # solo para corregir: no se publican
+    ├── ocultos/        # solo los usa dredd al corregir: no se publican
     └── test_funciones.py  # opcional: pruebas de funciones (pytest)
 ```
 
@@ -85,19 +85,28 @@ Si los dos ejecutores no coinciden, es un error. Es lo que evita que algo pase e
 ```bash
 deckard-python casos <ejercicio> [--programa archivo.py] [--ocultos] [--json]
 deckard-python estilo <archivo.py> [--ejercicio <dir>] [--json]
-deckard-python corregir --desde-zip <carpeta de entregas> --guia <guía> [--salida eval/]   # zips bajados de la tarea de Moodle
-deckard-python corregir --remoto --curso <id> [--guia <guía>] [--desde <fecha>]            # plan: Supabase
+deckard-python ejecutar <programa.py> --entrada caso.in [--json]   # una corrida aislada: salida sin los mensajes de input()
 deckard-python practica nueva <dir> --guia <guía>   # proyecto uv + pytest (cursadas sin navegador)
 ```
 
 - **`--json`** sigue el formato del ecosistema: `schema_version`, `ok`, `error` y los resultados.
-- **`corregir --desde-zip`** lee los zips que genera hijitus en «Entregar la guía» (`hijitus/docs/banco-ejercicios.md` §6). Usa `entrega.json` y los `<id>.py`, y verifica el `sha256` de cada archivo contra su cabecera.
-- **`corregir`** escribe `eval/<alumno>/<ejercicio>/auditoria.json` y `hallazgos.json`, con la forma que ya lee `deckard exercise rubric --eval-results`. Así la planilla para Moodle sale sin cambios en deckard.
+- **`casos`** sobre una solución es lo que llama `deckard verify`. Sobre una entrega, sirve para probar a mano.
 - **El plugin de pytest** (`pytest11`) convierte cada `tests/NN.in`/`.out` en una prueba.
+
+### 4.1 La corrección es de dredd
+
+`deckard-python` no corrige. dredd ya ingiere las entregas de Moodle, corre Python en su sandbox (`AdaptadorPython`), analiza con `ripley-py` y lleva las notas al calificador de Moodle. Lo que pone `deckard-python` es la semántica de los casos:
+
+- **Biblioteca `deckard_python.casos`:** `comparar(esperada, obtenida, modo)` y los veredictos de §3.2.
+- **Ejecutor `deckard-python ejecutar`:** corre un programa con su entrada, reemplaza `input` y devuelve la salida sin los mensajes. dredd lo invoca dentro de su propio sandbox (`execute_sandboxed`), en lugar de `python programa.py`.
+- **Lo que cambia en dredd:** está en `hijitus/docs/banco-ejercicios.md` §6.1.
+  - `AdaptadorPython` usa el ejecutor y la comparación.
+  - Una guía con varios `<id>.py` se corrige por ejercicio.
+  - `entrega.json` aparece como evidencia en el informe.
 
 ## 5. Aislamiento
 
-`casos` y `corregir` corren código que no es de la cátedra:
+`casos` y `ejecutar` pueden correr código que no es de la cátedra. Cuando los llama dredd, el aislamiento es el de dredd (nostromo o bubblewrap); cuando se usan solos:
 
 - **Un proceso por caso**, con `python -I -S`, un directorio temporal vacío, entorno mínimo y sin red.
 - **Topes:** 5 s de CPU y 256 MB, con `resource` en Linux. Sin Linux, `bwrap` o un contenedor.
@@ -107,5 +116,5 @@ deckard-python practica nueva <dir> --guia <guía>   # proyecto uv + pytest (cur
 
 1. **Piloto:** `casos`, con la semántica de §3, y la conformidad compartida con hijitus. Con eso deckard ya puede verificar el banco.
 2. **Revisión de estilo:** `estilo`, con las reglas de `D_estilo.md` llevadas a ruff.
-3. **Corrección:** `corregir --desde-zip`. `--remoto`, contra Supabase, queda para la parte remota (`hijitus/docs/banco-ejercicios.md` §8) (`hijitus/docs/banco-ejercicios.md` §6).
+3. **Corrección (en dredd):** `ejecutar` y la biblioteca de comparación; los cambios de dredd de `hijitus/docs/banco-ejercicios.md` §6.1.
 4. **Fuera del navegador:** `practica` y el plugin de pytest.
