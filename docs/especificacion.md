@@ -16,7 +16,7 @@
 | Verificación | `verify` y `lint` llaman a `deckard-python … --json`. | Corre los casos y revisa el estilo. | «Probar casos» con los casos públicos. |
 | Sitio | `.hijitus.md`, la ficha con los casos públicos y los botones «Abrir en hijitus» y «Ver en el repositorio». Los `.ripkg` se omiten. | — | Abre la consigna y el código inicial. |
 | Diagramas | `exercise diagramas-dibu`: los SVG versionados de `flowchart` y `trace_table`. | — | Los muestra como imágenes. |
-| Corrección | `exercise rubric --eval-results`: la planilla para Moodle. | `corregir`: casos ocultos, estilo y devolución. | Las entregas y las devoluciones. |
+| Corrección | `exercise rubric --eval-results`: la planilla para Moodle. | `corregir`: casos ocultos, estilo y devolución. | Arma el zip de la guía para la tarea del campus. Con la parte remota, también las entregas y las devoluciones. |
 
 Es el mismo criterio que con Java: deckard no ejecuta código por su cuenta (AGENTS.md de deckard).
 
@@ -85,11 +85,13 @@ Si los dos ejecutores no coinciden, es un error. Es lo que evita que algo pase e
 ```bash
 deckard-python casos <ejercicio> [--programa archivo.py] [--ocultos] [--json]
 deckard-python estilo <archivo.py> [--ejercicio <dir>] [--json]
-deckard-python corregir --curso <id> [--guia <guía>] [--desde <fecha>] [--salida eval/]
+deckard-python corregir --desde-zip <carpeta de entregas> --guia <guía> [--salida eval/]   # zips bajados de la tarea de Moodle
+deckard-python corregir --remoto --curso <id> [--guia <guía>] [--desde <fecha>]            # plan: Supabase
 deckard-python practica nueva <dir> --guia <guía>   # proyecto uv + pytest (cursadas sin navegador)
 ```
 
 - **`--json`** sigue el formato del ecosistema: `schema_version`, `ok`, `error` y los resultados.
+- **`corregir --desde-zip`** lee los zips que genera hijitus en «Entregar la guía» (`hijitus/docs/banco-ejercicios.md` §6). Usa `entrega.json` y los `<id>.py`, y verifica el `sha256` de cada archivo contra su cabecera.
 - **`corregir`** escribe `eval/<alumno>/<ejercicio>/auditoria.json` y `hallazgos.json`, con la forma que ya lee `deckard exercise rubric --eval-results`. Así la planilla para Moodle sale sin cambios en deckard.
 - **El plugin de pytest** (`pytest11`) convierte cada `tests/NN.in`/`.out` en una prueba.
 
@@ -105,5 +107,5 @@ deckard-python practica nueva <dir> --guia <guía>   # proyecto uv + pytest (cur
 
 1. **Piloto:** `casos`, con la semántica de §3, y la conformidad compartida con hijitus. Con eso deckard ya puede verificar el banco.
 2. **Revisión de estilo:** `estilo`, con las reglas de `D_estilo.md` llevadas a ruff.
-3. **Corrección:** `corregir`, contra el almacén de entregas de hijitus (`hijitus/docs/banco-ejercicios.md` §6).
+3. **Corrección:** `corregir --desde-zip`. `--remoto`, contra Supabase, queda para la parte remota (`hijitus/docs/banco-ejercicios.md` §8) (`hijitus/docs/banco-ejercicios.md` §6).
 4. **Fuera del navegador:** `practica` y el plugin de pytest.
