@@ -2,7 +2,14 @@
 
 Ejercicios Python para [deckard](https://github.com/INGCOM-UNRN/deckard). Cumple para Python el papel que tiene [deckard-java](https://github.com/INGCOM-UNRN/deckard-java) para Java: deckard cura el banco y delega acá lo técnico del lenguaje. El análisis estático es de `ripley-py`, y la corrección, de dredd.
 
-**Estado:** especificado, sin implementar. Ver [docs/especificacion.md](docs/especificacion.md).
+**Estado:** fase 1 (`casos` y `ejecutar`, con la conformidad compartida con hijitus). `estilo`, `practica` y el plugin de pytest siguen especificados. Ver [docs/especificacion.md](docs/especificacion.md).
+
+```bash
+deckard-python casos banco/condicionales/par-o-impar            # la solución contra tests/
+deckard-python casos <ejercicio> --programa entrega.py --ocultos --json
+deckard-python ejecutar programa.py --entrada 01.in             # la salida, sin los mensajes de input()
+uv run --group dev pytest                                       # pruebas, con tests/conformidad/casos.json
+```
 
 | Pieza | Para qué |
 | :- | :- |

@@ -1,3 +1,3 @@
-"""deckard-python: ejercicios Python para deckard (ver docs/especificacion.md). Todavía sin implementar."""
+"""deckard-python: ejercicios Python para deckard (ver docs/especificacion.md)."""
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"

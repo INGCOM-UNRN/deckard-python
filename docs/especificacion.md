@@ -1,6 +1,6 @@
 # deckard-python: especificación
 
-- **Estado:** propuesta, sin implementar.
+- **Estado:** fase 1 implementada (`casos`, `ejecutar`, la comparación y `tests/conformidad/casos.json`).
 - **Ámbito:**
   - `deckard`: `lenguaje: python` en el núcleo, como se hizo con Java.
   - `deckard-python`: este proyecto.
@@ -76,7 +76,7 @@ Los casos de `tests/ocultos/` no van nunca al sitio.
 
 ### 3.3 Conformidad
 
-`tests/conformidad/` tiene casos con su veredicto esperado. Los corre `deckard-python` con CPython, y hijitus los corre en su suite e2e con Pyodide.
+`tests/conformidad/casos.json` tiene casos (programa, entrada, salida esperada, modo) con su veredicto esperado. Los corre `deckard-python` con CPython, y hijitus los corre en su suite e2e con Pyodide.
 
 Si los dos ejecutores no coinciden, es un error. Es lo que evita que algo pase en el navegador y falle al corregir.
 
