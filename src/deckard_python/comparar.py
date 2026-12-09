@@ -51,9 +51,9 @@ def comparar(esperada: str, obtenida: str, modo: Modo = "lineas") -> bool:
     if modo == "numeros":
         if len(a) != len(b):
             return False
-        for la, lb in zip(a, b):
+        for la, lb in zip(a, b, strict=True):
             ta, tb = la.split(), lb.split()
-            if len(ta) != len(tb) or not all(_tokens_iguales(x, y) for x, y in zip(ta, tb)):
+            if len(ta) != len(tb) or not all(_tokens_iguales(x, y) for x, y in zip(ta, tb, strict=True)):
                 return False
         return True
     raise ValueError(f"modo de comparación desconocido: {modo!r} (exacto, lineas o numeros)")
