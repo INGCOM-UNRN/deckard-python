@@ -137,7 +137,7 @@ deckard-python practica nueva <dir> --guia <guía>   # proyecto uv + pytest (cur
 `casos` y `ejecutar` pueden correr código que no es de la cátedra. Cuando los llama dredd, el aislamiento es el de dredd (nostromo o bubblewrap); cuando se usan solos:
 
 - **Un proceso por caso**, con `python -I -S`, un directorio temporal vacío, entorno mínimo y sin red.
-- **Topes:** 5 s de CPU y 256 MB, con `resource` en Linux. Sin Linux, `bwrap` o un contenedor.
+- **Topes:** 5 s de CPU y 512 MB de memoria virtual (`RLIMIT_AS`), con `resource` en Linux. Algunos CPython reservan más de 256 MB solo para arrancar. Sin Linux, `bwrap` o un contenedor.
 - **La entrega se trata como texto.** Nunca se importa en el proceso de `deckard-python`.
 
 ## 6. Fases

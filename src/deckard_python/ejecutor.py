@@ -17,7 +17,9 @@ from pathlib import Path
 from typing import List, Optional
 
 TIEMPO = 5.0
-MEMORIA = 256 * 1024 * 1024
+# Memoria virtual (RLIMIT_AS), no la usada: algunos CPython reservan más de 256 MB solo para arrancar
+# (el 3.12 de uv), y con ese tope todo programa terminaba en MemoryError.
+MEMORIA = 512 * 1024 * 1024
 
 # Corre dentro del proceso aislado. Los eventos (mensajes de input() y el final) van por el
 # descriptor que recibe en argv[2], como líneas JSON; stdout es solo la salida del programa.
