@@ -41,8 +41,9 @@ def _cmd_casos(a: argparse.Namespace) -> int:
         for r in resultados:
             marca = "✓" if r.veredicto == "ok" else "✗"
             detalle = "" if r.veredicto == "ok" else f": {r.veredicto}" + (f" ({r.corrida.error})" if r.corrida.error else "")
-            print(f"{marca} {r.caso.nombre}{' (oculto)' if r.caso.oculto else ''}{detalle}")
-            if r.veredicto == "distinto" and not r.caso.oculto:
+            tipo = " (oculto)" if r.caso.oculto else " (verificación)" if r.caso.verificacion else ""
+            print(f"{marca} {r.caso.nombre}{tipo}{detalle}")
+            if r.veredicto == "distinto" and not (r.caso.oculto or r.caso.verificacion):
                 print(f"    esperada: {r.caso.salida!r}\n    obtenida: {r.corrida.salida!r}")
         print(error or f"{sum(r.veredicto == 'ok' for r in resultados)}/{len(resultados)} casos bien")
     return 0 if ok else 1

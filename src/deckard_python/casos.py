@@ -1,5 +1,6 @@
-"""Los casos de un ejercicio (especificación §2 y §3): `tests/NN_<nombre>.in` y `.out`, y los
-ocultos en `tests/ocultos/`, que solo usa la corrección."""
+"""Los casos de un ejercicio (especificación §2 y §3): `tests/NN_<nombre>.in` y `.out`; los de
+verificación en `tests/verificacion/`, que el sitio publica sin la salida (§3.4); y los ocultos
+en `tests/ocultos/`, que solo usa la corrección."""
 
 from __future__ import annotations
 
@@ -18,6 +19,8 @@ class Caso:
     entrada: str
     salida: str
     oculto: bool = False
+    #: De verificación (§3.4): el alumno ve si pasa, pero no la salida esperada.
+    verificacion: bool = False
 
 
 @dataclass
@@ -27,9 +30,9 @@ class Resultado:
     corrida: Corrida
 
     def a_dict(self) -> dict:
-        d = {"nombre": self.caso.nombre, "oculto": self.caso.oculto, "veredicto": self.veredicto,
-             "error": self.corrida.error, "linea": self.corrida.linea}
-        if not self.caso.oculto:
+        d = {"nombre": self.caso.nombre, "oculto": self.caso.oculto, "verificacion": self.caso.verificacion,
+             "veredicto": self.veredicto, "error": self.corrida.error, "linea": self.corrida.linea}
+        if not (self.caso.oculto or self.caso.verificacion):
             d.update(entrada=self.caso.entrada, esperada=self.caso.salida, obtenida=self.corrida.salida)
         return d
 
@@ -39,19 +42,22 @@ def _leer(ruta: Path) -> str:
 
 
 def cargar_casos(dir_ejercicio: Path, ocultos: bool = False) -> List[Caso]:
-    """Los casos en orden de nombre. Un `.out` sin `.in` es un caso sin entrada."""
+    """Los casos en orden de nombre: los públicos, los de verificación y (con `ocultos`) los
+    ocultos. Un `.out` sin `.in` es un caso sin entrada."""
     casos: List[Caso] = []
-    dirs = [(Path(dir_ejercicio) / "tests", False)]
+    tests = Path(dir_ejercicio) / "tests"
+    dirs = [(tests, "")]
+    dirs.append((tests / "verificacion", "verificacion"))
     if ocultos:
-        dirs.append((Path(dir_ejercicio) / "tests" / "ocultos", True))
-    for d, es_oculto in dirs:
+        dirs.append((tests / "ocultos", "oculto"))
+    for d, tipo in dirs:
         if not d.is_dir():
             continue
         nombres = sorted({p.stem for p in d.iterdir() if p.suffix in (".in", ".out") and p.is_file()})
         for n in nombres:
             if not (d / f"{n}.out").is_file():
                 continue
-            casos.append(Caso(n, _leer(d / f"{n}.in"), _leer(d / f"{n}.out"), es_oculto))
+            casos.append(Caso(n, _leer(d / f"{n}.in"), _leer(d / f"{n}.out"), tipo == "oculto", tipo == "verificacion"))
     return casos
 
 

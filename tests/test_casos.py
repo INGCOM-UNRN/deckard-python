@@ -5,7 +5,7 @@ import pytest
 
 from deckard_python.casos import cargar_casos, correr_caso, correr_casos, modo_del_ejercicio, Caso
 from deckard_python.cli import main
-from deckard_python.comparar import comparar, lineas
+from deckard_python.comparar import comparar, huella, lineas, normalizar
 from deckard_python.ejecutor import ejecutar
 
 CONFORMIDAD = json.loads((Path(__file__).parent / "conformidad" / "casos.json").read_text(encoding="utf-8"))["casos"]
@@ -94,3 +94,35 @@ def test_ejecutar_cli(tmp_path, capsys):
     e.write_text("ab\n")
     assert main(["ejecutar", str(p), "--entrada", str(e)]) == 0
     assert capsys.readouterr().out == "abab\n"
+
+
+@pytest.mark.parametrize("c", CONFORMIDAD, ids=[c["nombre"] for c in CONFORMIDAD])
+def test_conformidad_huella(c):
+    assert huella(c["esperada"], c["comparar"]) == c["huella"]
+
+
+HUELLAS = json.loads((Path(__file__).parent / "conformidad" / "casos.json").read_text(encoding="utf-8"))["huellas"]
+
+
+@pytest.mark.parametrize("h", HUELLAS)
+def test_huellas(h):
+    assert normalizar(h["salida"], h["comparar"]) == h["normalizada"]
+    assert huella(h["salida"], h["comparar"]) == h["huella"]
+
+
+def test_numeros_cercanos_dan_la_misma_huella():
+    assert huella("Promedio: 7\n", "numeros") == huella("Promedio: 7.0  \n\n", "numeros")
+    assert huella("0.3\n", "numeros") == huella(f"{0.1 + 0.2}\n", "numeros")
+    assert huella("3.1\n", "numeros") != huella("3.2\n", "numeros")
+
+
+def test_verificacion(tmp_path):
+    (tmp_path / "tests" / "verificacion").mkdir(parents=True)
+    (tmp_path / "tests" / "01.in").write_text("1\n")
+    (tmp_path / "tests" / "01.out").write_text("1\n")
+    (tmp_path / "tests" / "verificacion" / "borde.in").write_text("0\n")
+    (tmp_path / "tests" / "verificacion" / "borde.out").write_text("0\n")
+    casos = cargar_casos(tmp_path)
+    assert [(c.nombre, c.verificacion) for c in casos] == [("01", False), ("borde", True)]
+    r = correr_caso("print(input())\n", casos[1]).a_dict()
+    assert r["verificacion"] and r["veredicto"] == "ok" and "esperada" not in r

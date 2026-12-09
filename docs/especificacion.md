@@ -31,6 +31,7 @@ banco/condicionales/par-o-impar/
 ├── diagramas/          # dibu-<hash>.svg versionados
 └── tests/
     ├── 01.in  01.out   # casos de E/S públicos
+    ├── verificacion/   # se publican sin la salida: el alumno ve si pasa (§3.4)
     ├── ocultos/        # solo los usa dredd al corregir: no se publican
     └── test_funciones.py  # opcional: pruebas de funciones (pytest)
 ```
@@ -63,7 +64,7 @@ Campos nuevos o que cambian de sentido en `ejercicio.yaml`:
 }
 ```
 
-Los casos de `tests/ocultos/` no van nunca al sitio.
+Los casos de `tests/verificacion/` van en `verificacion` sin la salida (§3.4). Los de `tests/ocultos/` no van nunca al sitio.
 
 ### 3.2 Comparación
 
@@ -79,6 +80,33 @@ Los casos de `tests/ocultos/` no van nunca al sitio.
 `tests/conformidad/casos.json` tiene casos (programa, entrada, salida esperada, modo) con su veredicto esperado. Los corre `deckard-python` con CPython, y hijitus los corre en su suite e2e con Pyodide.
 
 Si los dos ejecutores no coinciden, es un error. Es lo que evita que algo pase en el navegador y falle al corregir.
+
+
+### 3.4 Casos de verificación
+
+Un caso de verificación le dice al alumno si su programa pasa, sin mostrarle la salida esperada.
+Sirven para que no ajuste el programa a lo que ve: por ejemplo, un borde que la consigna no
+detalla.
+
+- **En la ficha** van en `verificacion`, con la entrada en base64 y la huella de la salida:
+
+  ```json
+  "verificacion": [
+    {"nombre": "borde", "entrada_b64": "MAo=", "huella": "9f2c…"}
+  ]
+  ```
+
+- **La huella** es `huella(salida, comparar)` de `comparar.py`: el sha256 de
+  `"hijitus-verificacion\0<modo>\0<salida normalizada>"`.
+  - `exacto`: la salida tal cual.
+  - `lineas`: las líneas de `lineas()`, unidas con `\n`.
+  - `numeros`: además, cada elemento que se lee como número se escribe con 9 cifras
+    significativas (`7` y `7.0` dan `7e0`). Es una aproximación de la tolerancia: dos números
+    a ambos lados de un límite de redondeo dan huellas distintas.
+- **No es secreto.** La entrada está en la página, y una salida corta se adivina probando huellas.
+  Lo que se protege de verdad va en `tests/ocultos/`.
+- **La conformidad** (`tests/conformidad/casos.json`) trae la huella de la salida esperada de
+  cada caso, y hijitus la recalcula.
 
 ## 4. Comandos
 
