@@ -10,7 +10,7 @@ readme = "README.md"
 license = {text = "GPL-3.0-or-later"}
 authors = [{name = "Martín René Vilugrón"}]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["pyyaml>=6"]
 
 [project.scripts]
 deckard-python = "deckard_python.cli:main"

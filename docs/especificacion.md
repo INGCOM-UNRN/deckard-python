@@ -1,6 +1,6 @@
 # deckard-python: especificación
 
-- **Estado:** fase 1 implementada (`casos`, `ejecutar`, la comparación y `tests/conformidad/casos.json`).
+- **Estado:** fase 1 implementada (`casos`, `ejecutar`, la comparación y `tests/conformidad/casos.json`), más `pruebas.yaml` (§3.5).
 - **Ámbito:**
   - `deckard`: `lenguaje: python` en el núcleo, como se hizo con Java.
   - `deckard-python`: este proyecto.
@@ -33,6 +33,7 @@ banco/condicionales/par-o-impar/
     ├── 01.in  01.out   # casos de E/S públicos
     ├── verificacion/   # se publican sin la salida: el alumno ve si pasa (§3.4)
     ├── ocultos/        # solo los usa dredd al corregir: no se publican
+    ├── pruebas.yaml    # opcional: E/S y funciones, opacas, ocultas y con mensajes (§3.5)
     └── test_funciones.py  # opcional: pruebas de funciones (pytest)
 ```
 
@@ -108,10 +109,151 @@ detalla.
 - **La conformidad** (`tests/conformidad/casos.json`) trae la huella de la salida esperada de
   cada caso, y hijitus la recalcula.
 
+### 3.5 Pruebas en YAML (`pruebas.yaml`)
+
+Un archivo opcional describe pruebas de entrada y salida y pruebas de funciones, con mensajes
+para el alumno. Es el mismo formato en un ejercicio del banco (`tests/pruebas.yaml`) y en un
+proyecto de hijitus (el editor del panel Pruebas). Lo leen `deckard-python`, deckard (para la
+ficha) y hijitus. Ninguno lo exige: un ejercicio sin `pruebas.yaml` sigue con sus `tests/*.in`.
+
+```yaml
+formato: 1
+comparar: lineas              # para las pruebas de E/S; por omisión, el del ejercicio
+mensajes:                     # por omisión, para todas las pruebas
+  bien: ¡Bien!
+  mal: Revisá la consigna y volvé a probar.
+pruebas:
+  - nombre: suma de dos positivos
+    entrada: "2\n3\n"
+    salida: "5\n"
+  - nombre: con el cero
+    entrada: "0\n0\n"
+    salida: "0\n"
+    opaca: true               # el alumno ve si pasa, no los valores
+    mensajes:
+      mal: ¿Qué pasa si los dos números son cero?
+  - nombre: es_par con un par
+    funcion: es_par
+    argumentos: [4]
+    resultado: true
+  - funcion: dividir
+    argumentos_py: "(7, 2)"   # un literal de Python: tuplas, conjuntos, claves no textuales
+    resultado_py: "(3, 1)"
+  - funcion: es_par
+    argumentos: [7]
+    huella: 5d1f…             # opaca sin el valor (ver «Huellas»)
+  - nombre: la del parcial
+    entrada: "10\n"
+    salida: "55\n"
+    oculta: true              # solo la corrección: no se publica ni se muestra
+```
+
+**El archivo:**
+
+| Campo | Valor | Por omisión |
+| :- | :- | :- |
+| `formato` | `1` | obligatorio |
+| `comparar` | `exacto`, `lineas` o `numeros` (§3.2), para las pruebas de E/S | el `comparar` del ejercicio, o `lineas` |
+| `mensajes` | `bien` y `mal`, textos | sin mensaje |
+| `pruebas` | la lista | obligatorio (puede ser vacía) |
+
+**Cada prueba.** Es de E/S si no tiene `funcion`, y de función si la tiene.
+
+| Campo | Para qué |
+| :- | :- |
+| `nombre` | Lo que ve el alumno. Por omisión, `prueba N` (N desde 1, en el orden del archivo). |
+| `entrada` / `entrada_b64` | La entrada, una línea por `input()`, en texto o en base64. En una prueba de función, la que lee el programa al cargarse o durante la llamada. Por omisión, vacía. |
+| `salida` | E/S: la salida esperada, sin los mensajes de `input()`. Función: lo que imprime la llamada (opcional). |
+| `funcion` | El nombre de la función a llamar (un identificador). |
+| `argumentos` / `argumentos_py` | Los argumentos posicionales: una lista YAML o un literal de Python que da una tupla (o un solo valor, que es un argumento). Por omisión, ninguno. |
+| `nombrados` / `nombrados_py` | Argumentos por nombre: un mapa YAML de nombre a valor, o un literal de Python que da un diccionario. |
+| `resultado` / `resultado_py` | Lo que tiene que devolver: un valor YAML o un literal de Python. |
+| `huella` | En lugar de `salida` (E/S) o de `resultado` (función): la prueba es opaca sin el valor. |
+| `huella_salida` | En una prueba de función, en lugar de `salida`. |
+| `comparar` | El modo de esta prueba de E/S, si no es el del archivo. |
+| `opaca` | `true`: el alumno ve si pasa y el tipo de error, pero no la entrada, los argumentos ni los valores. |
+| `oculta` | `true`: solo la usa la corrección (`casos --ocultos`). El sitio y hijitus no la ven. |
+| `mensajes` | `bien` y `mal` de esta prueba, que reemplazan los del archivo. |
+
+- **Un campo desconocido es un error**, igual que un tipo equivocado o una prueba de función sin
+  `resultado`, `resultado_py`, `huella` ni `salida`. Un archivo inválido no se usa a medias: se
+  informa el error con el número de prueba.
+- **El YAML es 1.1**, como lo lee PyYAML (`safe_load`): `yes` es `true` y `1e3`, sin punto, es un
+  texto. hijitus lo lee igual, y la conformidad trae esos casos.
+- **Los valores YAML** se leen como en JSON (`null`, booleanos, números, textos, listas y mapas
+  con claves de texto). Una fecha es un error. Lo demás va con `_py`, que se lee con
+  `ast.literal_eval` al correr la prueba, no al validarla.
+- **Una prueba con `huella`** es opaca aunque no diga `opaca: true`.
+- **Los mensajes** son texto plano: hijitus los muestra con `textContent`, nunca como HTML.
+
+**Cómo corre una prueba de función:**
+
+- El programa se carga con `__name__ == "programa"`: lo que está bajo
+  `if __name__ == "__main__":` no corre, y el resto del nivel superior sí, con `entrada` como
+  entrada.
+- Después se llama `funcion(*argumentos, **nombrados)`, capturando lo que imprime.
+- **Veredictos:** los de §3.2. `error` también cuando la función no existe o no se puede llamar.
+- El tope de tiempo cubre la carga y la llamada.
+
+**Comparación de valores** (`funciones.py`, que hijitus y deckard copian):
+
+- El valor que devuelve el alumno se convierte primero a los tipos básicos (`a_json` y
+  `de_json`): una subclase de `int` con un `__eq__` propio no puede pasar por igual.
+- Las reglas de igualdad:
+  - Un `bool` es igual solo a otro `bool`.
+  - Los números (`int` y `float`) se comparan con tolerancia relativa de 1e-9 y absoluta de
+    1e-12, como en `numeros`. `nan` es igual a `nan`.
+  - Los textos se comparan exactos.
+  - Una lista es igual solo a otra lista, y una tupla solo a otra tupla, elemento por elemento.
+  - Los diccionarios tienen que tener las mismas claves, y valores iguales.
+  - Los conjuntos se comparan exactos.
+  - `None` es igual solo a `None`.
+  - Cualquier otro tipo no es igual a nada.
+
+**Huellas:**
+
+- **E/S:** la de §3.4, con el modo de la prueba.
+- **Función:** el sha256 de `"hijitus-funcion\0" + canon(valor)`.
+  - `canon` escribe cada número con 9 cifras significativas, como `numeros` en §3.4.
+  - Ordena los conjuntos y las claves de los diccionarios.
+  - Usa `repr` para los textos.
+- `deckard-python pruebas <archivo.yaml> --publicar` reemplaza los valores de las pruebas
+  opacas por su huella, para entregar un `pruebas.yaml` sin las respuestas.
+
+**La forma normalizada.** `pruebas.cargar` devuelve cada prueba con todos sus campos resueltos:
+
+- `nombre`, `tipo` (`es` o `funcion`), `entrada`, `comparar`, `opaca`, `oculta`, y `mensajes`
+  (los del archivo con los de la prueba encima).
+- Los demás campos, como en el archivo.
+
+**La ficha.** El sitio publica las pruebas en `pruebas` (§3.1), en la forma normalizada
+(`pruebas.publicar`):
+
+- **Lo que va:** las públicas, con sus valores, y las opacas, con `huella` o `huella_salida` en
+  lugar de los valores y `entrada_b64` en lugar de `entrada`.
+- **Los valores de las funciones** (`argumentos`, `nombrados` y `resultado`) viajan como literales
+  de Python (`_py`). En JSON, `2.0` llegaría como `2`. Un valor que `ast.literal_eval` no lee
+  igual (`nan`, `inf`) queda en YAML.
+- **Lo que no va:** las ocultas.
+
+**Conformidad:** `tests/conformidad/pruebas.json` tiene cuatro grupos:
+
+- `validacion`: archivos YAML con su forma normalizada, o `error: true`.
+- `iguales`: pares de valores con el resultado de `iguales`.
+- `huellas`: valores con su huella.
+- `funciones`: programas con una prueba de función y su veredicto.
+
+hijitus corre la validación en Node, y las funciones en Pyodide.
+
+**Límite conocido:** la función corre en el mismo proceso que el código que la mide. Un programa
+hecho para engañar al ejecutor puede lograrlo. Con la E/S no puede, porque solo cuenta lo que
+imprime, pero el código de una entrega se revisa igual (`ripley-py`, la lectura del docente).
+
 ## 4. Comandos
 
 ```bash
-deckard-python casos <ejercicio> [--programa archivo.py] [--ocultos] [--json]
+deckard-python casos <ejercicio> [--programa archivo.py] [--ocultos] [--json]   # tests/*.in y tests/pruebas.yaml
+deckard-python pruebas <pruebas.yaml> [--programa archivo.py] [--ocultos] [--publicar] [--json]
 deckard-python estilo <archivo.py> [--ejercicio <dir>] [--json]
 deckard-python ejecutar <programa.py> --entrada caso.in [--json]   # una corrida aislada: salida sin los mensajes de input()
 deckard-python practica nueva <dir> --guia <guía>   # proyecto uv + pytest (cursadas sin navegador)
