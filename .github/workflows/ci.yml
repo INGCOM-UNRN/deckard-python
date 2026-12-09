@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.14 es la de hijitus (Pyodide 314): la semántica de los casos tiene que valer igual.
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Sincronizar dependencias
+        run: uv sync
+
+      - name: Ejecutar suite de pruebas
+        run: uv run pytest -q
+
+  calidad:
+    name: Errores de Python y tipos
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      # Solo reglas que indican errores reales: sintaxis (E9), comparaciones
+      # inválidas (F63), sentencias fuera de lugar (F7), nombres indefinidos (F82) y bugbear (B).
+      - name: Errores de Python (ruff E9, F63, F7, F82, B)
+        run: uvx ruff check --select E9,F63,F7,F82,B --ignore B008 .
+
+      - name: Tipos (mypy)
+        run: uv run --with mypy mypy src
